@@ -51,3 +51,12 @@ Tài liệu chính thức:
 - https://supabase.com/docs/guides/database/secure-data
 - https://supabase.com/docs/guides/getting-started/api-keys
 - https://supabase.com/docs/guides/auth/redirect-urls
+
+## NoTFlow v2.1 — Owner Dashboard
+
+- Trang riêng: `/notflow/admin/` trên GitHub Pages. Đăng nhập cùng tài khoản NoTFlow; chỉ email đã xác minh và có ID trong `notflow_private.owners` mới được phép gọi API quản trị. Không auto-promote, không công khai email Owner trong code.
+- Migration nâng cấp: `supabase/003_owner_dashboard.sql` (chạy một lần trên dự án NoTFlow v2.0 đang dùng; không chạy lại 001). Giữ nguyên workspace, người dùng, RLS và quyền cũ. Test rollback: `supabase/tests/owner_dashboard.sql`, `supabase/tests/isolation.sql`.
+- Thống kê 7/30/90 ngày, múi giờ GMT+7, lượt vào hôm nay, nguồn (trực tiếp/tìm kiếm/mạng xã hội/GitHub/khác), thiết bị, khu vực từ múi giờ thiết bị. Không lưu URL đầy đủ, IP, UA, ID hay tên người truy cập trong bảng thống kê; mỗi tab gửi tối đa một lượt trong 30 phút khi hiển thị. Không đếm thời gian trước khi nâng cấp. Đây là lượt truy cập ước tính, không phải người dùng duy nhất; có thể bị bot hoặc yêu cầu RPC trực tiếp làm sai lệch. Nguồn không rõ khi trình duyệt không cung cấp referrer.
+- Danh sách phân trang 50 tài khoản, tìm tên/email, trạng thái xác minh/cấm và ngày đăng nhập. Cấm giữ dữ liệu và chặn đọc/ghi qua RLS; mở khóa khôi phục truy cập. Xóa cứng yêu cầu nhập chính xác email; xóa workspace liên quan, không thể hoàn tác. Tài khoản Owner được bảo vệ; tài khoản đã xóa/khóa bị chặn dữ liệu kể cả JWT cũ. Cấm theo ID tài khoản, không phải danh sách cấm email.
+- Nhật ký giữ thời gian, hành động, ID actor/target; chỉ Owner đọc. Email hiện tại được nối khi xem, không sao chép email đã xóa vào log.
+- Không thêm dịch vụ trả phí. Supabase free có giới hạn; cấu hình SMTP/Xác minh email dùng dịch vụ mặc định chỉ phù hợp thử nghiệm nội bộ, cần SMTP phù hợp trước khi mở đăng ký công khai.
