@@ -1,2 +1,53 @@
-# notflow
-NoTFlow — quản lý thời gian, lịch cá nhân và mục tiêu.
+# NoTFlow v2.0 — GitHub Pages + Supabase
+
+Mã nguồn NoTFlow, thuộc chủ sở hữu GitHub nodoto-pika. Giữ giao diện và luồng chức năng của Nhịp Ngày v1.0: Hôm nay, Lịch tuần, Mục tiêu, Cài đặt; thêm đăng ký email, đăng nhập, xác minh, quên mật khẩu, đồng bộ và quản trị tài khoản. Không chứa dữ liệu cá nhân từ bản v1.
+
+**Trạng thái:** dự án Supabase NoTFlow riêng đã được tạo; migration đã triển khai, kiểm thử phân quyền trực tiếp bằng dữ liệu tạm (rollback) thành công. Chưa triển khai GitHub Pages, chưa thử email hoặc đồng bộ qua trình duyệt thật. Không chạy lại 001_init.sql nếu đang sử dụng dự án đã được cấu hình. Không mở đăng ký rộng rãi trước khi hoàn thành danh sách kiểm thử dưới đây.
+
+## 1. Tạo Supabase
+1. Tạo project mới riêng cho NoTFlow trong https://supabase.com/dashboard, dưới tài khoản của chủ hệ thống.
+2. Mở SQL Editor, chạy toàn bộ `supabase/001_init.sql` đúng một lần trong project mới. Không chạy trên cơ sở dữ liệu dự án khác.
+3. Trong Authentication, bật Email/Password và xác minh email. Thiết lập độ dài mật khẩu tối thiểu ít nhất 8 ký tự; cấu hình CAPTCHA/chống lạm dụng, rate limits và SMTP riêng khi mở cho người dùng thật.
+4. Tìm Project URL và **Publishable key** (hoặc legacy **anon key**) ở phần kết nối/API Keys. Điền 2 giá trị vào `config.js`. Không bao giờ điền service_role, sb_secret, mật khẩu PostgreSQL hay token quản trị. Key publishable/anon là công khai; bảo mật phụ thuộc vào RLS và các hàm quản trị đã cấu hình.
+5. Sau khi biết URL GitHub Pages cuối cùng, vào Authentication > URL Configuration: Site URL và Redirect URLs đặt URL chính xác, ví dụ `https://nodoto-pika.github.io/notflow/`. Không dùng wildcard rộng cho production. Email xác minh và đặt lại mật khẩu cần cấu hình này.
+
+## 2. Đưa mã nguồn lên GitHub
+- Tạo repository `notflow` trong tài khoản GitHub nodoto-pika. Có thể dùng repo public để chạy GitHub Pages miễn phí nếu điều kiện gói hiện tại cho phép (code và các file cấu hình công khai sẽ đọc được). Không lưu bản export JSON hay khóa bí mật trong repo.
+- Giải nén gói, upload **nội dung bên trong** thư mục này vào thư mục gốc của branch `main` (có `index.html`, `app.js`, `style.css`, `cloud.js`, `config.js`, `.nojekyll`, các migration và README).
+- Settings > Pages > Build and deployment > Deploy from a branch > main > /(root) > Save.
+- Lấy URL Pages, quay lại bước cấu hình URL Supabase. Bản trang tĩnh không cần build. Thư viện Supabase JS 2.121.0 được khóa phiên bản và tải từ jsDelivr; cần kiểm tra dependency định kỳ.
+- Nếu muốn không công khai source, dùng hosting/gói hỗ trợ private repository. GitHub Pages phục vụ phần giao diện công khai; hệ thống xác thực mới kiểm tra quyền của dữ liệu.
+
+## 3. Tạo tài khoản chủ sở hữu
+- Tại website mới, đăng ký bằng email riêng của Thiện, xác minh email.
+- Trong Supabase SQL Editor, mở `supabase/002_set_owner.sql`, thay YOUR_OWNER_EMAIL bằng email thật rồi chạy. Xem truy vấn cuối chỉ trả về tài khoản đã xác minh mong muốn. Không thiết lập quyền owner bằng JavaScript ở client.
+- Đăng xuất rồi đăng nhập lại. Tab Quản trị sẽ xuất hiện nếu máy chủ xác nhận quyền.
+- Giao diện quản trị liệt kê tối đa 1.000 tài khoản gần đây, kiểm tra xác minh, khóa/mở quyền truy cập dữ liệu ứng dụng. Khi khóa, RLS từ chối truy vấn dữ liệu; phiên Auth có thể còn tồn tại nhưng ứng dụng sẽ buộc đăng xuất khi kiểm tra. Không xóa tài khoản hoặc xem lịch của người khác qua tab này. Quản trị chuyên sâu (xóa tài khoản, backup, khôi phục, cấu hình auth) làm trong Supabase Dashboard. Tài khoản owner không thể tự bị khóa qua UI quản trị.
+- Bật xác thực đa yếu tố cho tài khoản GitHub và Supabase quản trị. Không chia sẻ tài khoản quản trị.
+
+## 4. Chuyển dữ liệu v1 của Thiện
+Ở site cũ: Cài đặt > Xuất bản sao JSON. Ở site mới: đăng nhập tài khoản của Thiện > Cài đặt > Nhập bản sao JSON. Đừng upload JSON đó lên GitHub. Bản v1 vẫn nguyên vẹn; không thể tự đọc localStorage khác tên miền.
+
+## 5. Thiết kế dữ liệu và bảo mật
+- Mỗi user có một hàng notflow_workspaces theo UUID trong auth.users. Payload JSON gồm tên, lịch, mục tiêu, tiến độ và tùy chọn lọc.
+- RLS bảo vệ SELECT/INSERT/UPDATE ở PostgreSQL theo auth.uid(); anon không được quyền; user chỉ thao tác hàng của mình, kể cả khi tự sửa mã JS hay gọi API. Các hàm admin kiểm tra owner trong schema không cung cấp qua API và không cho client tự thăng quyền.
+- Dữ liệu tải trực tiếp từ máy chủ khi đăng nhập, tự lưu sau khi sửa; đồng bộ lại khoảng 15 giây khi trang đang mở, hoặc khi quay lại trang. Chỉ giữ nội dung trong bộ nhớ phiên, không lưu lịch trên localStorage. Supabase quản lý phiên đăng nhập trên trình duyệt.
+- Chống ghi đè bằng số revision: chỉ lưu khi revision trên máy chủ đúng bằng bản đã đọc. Nếu có xung đột, người dùng có thể xuất bản JSON đang sửa rồi tải lại, không tự gộp. Khi mất mạng, thay đổi chưa lưu nằm trong bộ nhớ, có cảnh báo khi rời trang; **chưa hỗ trợ chế độ ngoại tuyến bền vững**. Xuất bản sao khi cần.
+- Owner của GitHub/Supabase có quyền kỹ thuật sửa code, SQL và truy cập dữ liệu máy chủ; quyền riêng tư hiện tại không phải mã hóa đầu cuối. Nếu muốn cả chủ cơ sở dữ liệu cũng không đọc được nội dung, cần thiết kế E2EE và quản lý/khôi phục khóa riêng trước khi lên production.
+
+## 6. Kiểm thử bắt buộc trước khi mời người dùng
+- [ ] Tạo 2 tài khoản A/B và xác minh email; A/B có lịch riêng, dữ liệu của A không xuất hiện trong B.
+- [ ] Mở hai trình duyệt đăng nhập A; sửa lịch từ máy 1, máy 2 nhận dữ liệu sau khi tải lại hoặc ~15 giây.
+- [ ] Hai máy cùng sửa một revision; một thao tác lưu thành công, máy còn lại báo xung đột, có thể export bản chưa lưu.
+- [ ] Đăng xuất A rồi đăng nhập B trên cùng máy; không còn nội dung A trên UI.
+- [ ] Với token của B, thử SELECT/UPDATE/INSERT hàng UUID A qua Supabase API; không trả hàng/không cập nhật/không tạo được. Thử với anon cũng phải bị từ chối.
+- [ ] B gọi RPC notflow_admin_list và notflow_admin_set_block phải nhận lỗi phân quyền. B không thể ghi vào schema chủ sở hữu.
+- [ ] Owner mở tab quản trị, khóa B; B không truy cập được dữ liệu qua API; mở khóa B sau đó.
+- [ ] Test liên kết xác minh và quên mật khẩu từ dịch vụ email thật trên điện thoại.
+- [ ] Test responsive, mất mạng, khôi phục mạng, đăng xuất khi chưa lưu; kiểm tra Supabase Security Advisor, giới hạn request, sao lưu và chính sách quyền riêng tư.
+
+Tài liệu chính thức:
+- https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+- https://supabase.com/docs/guides/database/secure-data
+- https://supabase.com/docs/guides/getting-started/api-keys
+- https://supabase.com/docs/guides/auth/redirect-urls
