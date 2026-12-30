@@ -24,6 +24,7 @@ function authUI(mode){
   $('forgotPassword').hidden=signup||forgot||reset;$('cancelRecovery').hidden=!forgot&&!reset;
 }
 function clearWorkspace(){
+  window.NoTFlowExcel?.close();
   ++epoch;clearTimeout(retryTimer);retryTimer=null;
   activeUser=null;isOwner=false;revision=null;dirty=false;saving=false;conflict=false;pulling=false;blocked=false;
   adminRows=[];adminLoading=false;adminError='';state=defaults();view='today';selected=today();

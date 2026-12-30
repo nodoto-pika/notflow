@@ -60,3 +60,14 @@ Tài liệu chính thức:
 - Danh sách phân trang 50 tài khoản, tìm tên/email, trạng thái xác minh/cấm và ngày đăng nhập. Cấm giữ dữ liệu và chặn đọc/ghi qua RLS; mở khóa khôi phục truy cập. Xóa cứng yêu cầu nhập chính xác email; xóa workspace liên quan, không thể hoàn tác. Tài khoản Owner được bảo vệ; tài khoản đã xóa/khóa bị chặn dữ liệu kể cả JWT cũ. Cấm theo ID tài khoản, không phải danh sách cấm email.
 - Nhật ký giữ thời gian, hành động, ID actor/target; chỉ Owner đọc. Email hiện tại được nối khi xem, không sao chép email đã xóa vào log.
 - Không thêm dịch vụ trả phí. Supabase free có giới hạn; cấu hình SMTP/Xác minh email dùng dịch vụ mặc định chỉ phù hợp thử nghiệm nội bộ, cần SMTP phù hợp trước khi mở đăng ký công khai.
+
+## Nhập lịch Excel (NoTFlow)
+
+Từ **Hôm nay**, **Lịch tuần** hoặc **Cài đặt**, chọn **Nhập Excel**. Hỗ trợ XLSX và CSV UTF-8 (tối đa 8 MB; 2.000 dòng/80 cột mỗi sheet, tối đa 1.000 lịch nhận diện). Có thể tải CSV mẫu từ giao diện.
+
+- Dạng danh sách: Thứ | Bắt đầu | Kết thúc | Nội dung | Nhóm (hoặc Khung giờ thay cho hai cột giờ).
+- Dạng bảng tuần: Khung giờ | Thứ 2 | Thứ 3 | ... | Chủ nhật; mỗi ô chứa tên hoạt động.
+- Chọn trang tính, kiểm tra bản xem trước, sửa tên/giờ/nhóm/ngày lặp; bỏ chọn mục không cần. Ngày cụ thể được chuyển thành thứ lặp hằng tuần; giờ trống hoặc không hợp lệ phải sửa trước khi nhập.
+- Nhập bổ sung không ghi đè lịch cũ, bỏ qua ngày đã tồn tại với cùng tên và giờ. Chỉ dữ liệu lịch được lưu qua đồng bộ hiện có sau khi xác nhận; file gốc được xử lý tại trình duyệt, không gửi tới bên thứ ba, không lưu lại file.
+- Chỉ đọc văn bản và giá trị đã lưu trong XLSX; không chạy macro/công thức. Không hỗ trợ .xls cũ hoặc file có mật khẩu. Nếu trình duyệt không hỗ trợ giải nén XLSX, dùng CSV UTF-8. Bảng phi chuẩn có thể cần sắp lại theo mẫu.
+- Kiểm thử: `node tests/smoke.cjs`; `node tests/excel-import.cjs` (test XLSX cần jszip và xml-js trong môi trường dev; không cần các thư viện này khi chạy webapp).
