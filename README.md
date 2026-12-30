@@ -71,3 +71,16 @@ Từ **Hôm nay**, **Lịch tuần** hoặc **Cài đặt**, chọn **Nhập Exc
 - Nhập bổ sung không ghi đè lịch cũ, bỏ qua ngày đã tồn tại với cùng tên và giờ. Chỉ dữ liệu lịch được lưu qua đồng bộ hiện có sau khi xác nhận; file gốc được xử lý tại trình duyệt, không gửi tới bên thứ ba, không lưu lại file.
 - Chỉ đọc văn bản và giá trị đã lưu trong XLSX; không chạy macro/công thức. Không hỗ trợ .xls cũ hoặc file có mật khẩu. Nếu trình duyệt không hỗ trợ giải nén XLSX, dùng CSV UTF-8. Bảng phi chuẩn có thể cần sắp lại theo mẫu.
 - Kiểm thử: `node tests/smoke.cjs`; `node tests/excel-import.cjs` (test XLSX cần jszip và xml-js trong môi trường dev; không cần các thư viện này khi chạy webapp).
+
+## Đăng nhập / đăng ký bằng Google
+
+NoTFlow dùng Google OAuth thông qua Supabase Auth. Không lưu mật khẩu Google, không yêu cầu quyền Gmail, Drive hay Calendar. Nút **Tiếp tục với Google** chỉ xuất hiện trên màn hình đăng nhập/đăng ký khi API settings xác nhận Google đã được bật. Tài khoản email/mật khẩu vẫn dùng như trước.
+
+Cấu hình một lần (chủ dự án):
+1. Mở Google Auth Platform (https://console.cloud.google.com/auth/overview), chọn hoặc tạo dự án NoTFlow. Thiết lập Branding với tên NoTFlow, thông tin liên hệ của chủ dự án, Audience phù hợp (External cho người dùng ngoài tổ chức). Chỉ cần các scope openid, email, profile. Nếu đang ở Testing, thêm đúng email thử nghiệm; để cho người dùng công khai truy cập, hoàn thành các yêu cầu của Google và xuất bản ứng dụng OAuth.
+2. Tạo OAuth Client ID loại Web application. Authorized JavaScript origin: `https://nodoto-pika.github.io`. Authorized redirect URI: `https://bdhkqhtkhhpsztbhujhv.supabase.co/auth/v1/callback`.
+3. Tại Supabase > Authentication > Sign In / Providers > Google, nhập Client ID và Client Secret, bật Google, lưu. Giữ Skip nonce checks và Allow users without an email ở trạng thái tắt. Không ghi Client Secret vào GitHub, file frontend hay tin nhắn.
+4. Kiểm tra Authentication > URL Configuration: Site URL và Redirect URLs cho phép `https://nodoto-pika.github.io/notflow/`. Tải lại webapp.
+5. Kiểm tra tài khoản Google mới và tài khoản email cũ đã xác minh với cùng địa chỉ email. Supabase quản lý liên kết danh tính; NoTFlow dùng UUID tài khoản và không tự gộp workspace. Kiểm tra đăng xuất, tài khoản bị khóa, quyền Owner và RLS không đổi. Thử cả Safari trên iPhone và máy tính.
+
+Tài liệu: https://supabase.com/docs/guides/auth/social-login/auth-google ; https://supabase.com/docs/guides/auth/auth-identity-linking

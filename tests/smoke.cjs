@@ -5,7 +5,7 @@ const nodes=new Map([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],elem()]));
 function elem(){const classes=new Set();return {hidden:false,value:'',textContent:'',innerHTML:'',disabled:false,classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c),toggle:(c,v)=>v?classes.add(c):classes.delete(c)},addEventListener(){},replaceChildren(){this.innerHTML='';this.textContent=''},focus(){}};}
 nodes.get('workspace').hidden=true;
 const rows=new Map(), callbacks=[];
-let caller=null;
+let caller=null,googleAvailable=false,oauthError=null,oauthRequests=[];
 function query(){let op='select',id,base,body;return {
 select(){return this},eq(k,v){if(k==='user_id')id=v;else if(k==='revision')base=v;return this},
 insert(v){op='insert';body=v;id=v.user_id;return this},update(v){op='update';body=v;return this},
@@ -15,12 +15,39 @@ if(op==='update'){const row=rows.get(id);if(!row||row.revision!==base)return Pro
 return Promise.resolve({data:structuredClone(rows.get(id)||null),error:null});},
 single(){return this.maybeSingle()}
 };}
-const fake={from:()=>query(),rpc:async name=>({data:name==='notflow_is_enabled',error:null}),auth:{onAuthStateChange:fn=>callbacks.push(fn),signOut:async()=>({error:null})}};
+const fake={from:()=>query(),rpc:async name=>({data:name==='notflow_is_enabled',error:null}),auth:{onAuthStateChange:fn=>callbacks.push(fn),signOut:async()=>({error:null}),signInWithOAuth:async opts=>{oauthRequests.push(opts);return {error:oauthError}}}};
 const doc={getElementById:id=>nodes.get(id)||elem(),addEventListener(){},querySelectorAll:()=>[],visibilityState:'visible'};
-const context=vm.createContext({console,document:doc,window:{NOTFLOW_CONFIG:{supabaseUrl:'https://abc.supabase.co',supabasePublishableKey:'sb_publishable_TEST_1234567890'},supabase:{createClient:()=>fake},addEventListener(){}},URL,location:{href:'https://example.github.io/notflow/'},Blob,Date,Intl,Math,JSON,structuredClone,setTimeout,clearTimeout,setInterval:()=>0,confirm:()=>false});
+const context=vm.createContext({console,document:doc,window:{NOTFLOW_CONFIG:{supabaseUrl:'https://abc.supabase.co',supabasePublishableKey:'sb_publishable_TEST_1234567890'},supabase:{createClient:()=>fake},addEventListener(){}},URL,location:{href:'https://example.github.io/notflow/'},Blob,Date,Intl,Math,JSON,structuredClone,setTimeout,clearTimeout,setInterval:()=>0,confirm:()=>false,fetch:async()=>({ok:true,json:async()=>({external:{google:googleAvailable}})})});
 for(const file of ['app.js','cloud.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
 (async()=>{
 assert.equal(callbacks.length,1);
+await vm.runInContext('loadGoogleAvailability()',context);
+assert.equal(nodes.get('googleAuth').hidden,true);
+await vm.runInContext('googleSignIn()',context);
+assert.equal(oauthRequests.length,0);
+googleAvailable=true;
+await vm.runInContext('loadGoogleAvailability()',context);
+assert.equal(nodes.get('googleAuth').hidden,false);
+for(const mode of ['forgot','reset','signup','login']){
+  vm.runInContext('authUI('+JSON.stringify(mode)+')',context);
+  assert.equal(nodes.get('googleAuth').hidden,mode==='forgot'||mode==='reset');
+}
+oauthError=new Error('Mock failure');
+await vm.runInContext('googleSignIn()',context);
+assert.equal(oauthRequests.length,1);
+assert.equal(oauthRequests[0].provider,'google');
+assert.equal(oauthRequests[0].options.redirectTo,'https://example.github.io/notflow/');
+assert.equal(oauthRequests[0].options.queryParams.prompt,'select_account');
+assert.equal(oauthRequests[0].options.scopes,undefined);
+assert.equal(nodes.get('googleSignIn').disabled,false);
+assert.match(nodes.get('authMessage').textContent,/Chưa kết nối/);
+oauthError=null;
+await vm.runInContext('googleSignIn()',context);
+assert.equal(nodes.get('googleSignIn').disabled,true);
+await vm.runInContext('googleSignIn()',context);
+assert.equal(oauthRequests.length,2);
+vm.runInContext('googleBusy=false;updateGoogleUI()',context);
+console.log('PASS: Google provider gating, login/signup visibility, OAuth routing and error retry (mock API).');
 caller='a';await vm.runInContext("openAccount({id:'a',email:'a@example.test'})",context);
 assert.equal(nodes.get('workspace').hidden,false);
 assert.equal(rows.get('a').revision,1);

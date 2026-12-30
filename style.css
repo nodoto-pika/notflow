@@ -34,3 +34,13 @@ aside{left:0;right:0;width:auto;padding:6px max(6px,env(safe-area-inset-right)) 
 .heading:has(.heading-actions){align-items:flex-start;flex-wrap:wrap}.heading-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.heading-actions button{width:100%;min-height:44px;padding:8px;font-size:14px}
 .excel-dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px - env(safe-area-inset-bottom));margin:auto auto max(8px,env(safe-area-inset-bottom));border-radius:20px}.excel-head,.excel-foot{padding:13px 14px}.excel-head h2{font-size:19px}.excel-body{padding:12px 14px}.excel-rows{grid-template-columns:1fr}.excel-filters .field{flex-basis:100%}.excel-filters button{flex:1;min-height:44px}.excel-foot{display:grid;gap:8px}.excel-foot .actions>*{flex:1}.excel-days button{min-height:44px}
 }
+
+/* Google identity sign-in: enabled only when the auth provider is configured. */
+.google-auth{margin-top:16px}
+.google-separator{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:var(--muted);font-size:13px}
+.google-separator::before,.google-separator::after{content:"";height:1px;background:var(--line);flex:1}
+.google-button{box-sizing:border-box;width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:12px;padding:11px 16px;border:1px solid #747775;border-radius:8px;background:#fff;color:#1f1f1f;font:500 14px/1.4 Arial,sans-serif;cursor:pointer}
+.google-button img{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.google-button:hover:not(:disabled){background:#f8f9fa}
+.google-button:focus-visible{outline:2px solid #1a73e8;outline-offset:3px}
+.google-button:disabled{opacity:.65;cursor:wait}

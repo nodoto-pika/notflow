@@ -2,6 +2,7 @@
 // The browser uses only the public key plus the account's signed-in JWT.
 let client=null, activeUser=null, isOwner=false, revision=null, epoch=0;
 let dirty=false, saving=false, conflict=false, pulling=false, blocked=false, authMode='login', recovery=false;
+let googleEnabled=false, googleBusy=false;
 let changeCounter=0, adminRows=[], adminLoading=false, adminError='', retryTimer=null;
 const cfg=window.NOTFLOW_CONFIG||{};
 const redirectUrl=new URL('./',location.href).href;
@@ -11,6 +12,35 @@ const validConfig=()=>{
 };
 function authMessage(message,error=false){$('authMessage').textContent=message;$('authMessage').classList.toggle('error',error);}
 function syncStatus(message,error=false){$('syncStatus').textContent=message;$('syncStatus').classList.toggle('error',error);}
+function updateGoogleUI(){
+  const show=googleEnabled&&(authMode==='login'||authMode==='signup')&&!recovery;
+  $('googleAuth').hidden=!show;
+  $('googleSignIn').disabled=!show||!client||googleBusy;
+}
+async function loadGoogleAvailability(){
+  try{
+    const response=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/auth/v1/settings',{
+      headers:{apikey:cfg.supabasePublishableKey},credentials:'omit',cache:'no-store'
+    });
+    if(!response.ok)throw new Error('Provider settings unavailable');
+    const settings=await response.json();
+    googleEnabled=settings?.external?.google===true;
+  }catch{googleEnabled=false;}
+  updateGoogleUI();
+}
+async function googleSignIn(){
+  if(!client||!googleEnabled||googleBusy||activeUser||recovery||!['login','signup'].includes(authMode))return;
+  googleBusy=true;updateGoogleUI();authMessage('Đang chuyển tới Google…');
+  try{
+    const {error}=await client.auth.signInWithOAuth({
+      provider:'google',options:{redirectTo:redirectUrl,queryParams:{prompt:'select_account'}}
+    });
+    if(error)throw error;
+  }catch{
+    googleBusy=false;updateGoogleUI();
+    authMessage('Chưa kết nối được với Google. Hãy thử lại hoặc đăng nhập bằng email.',true);
+  }
+}
 function authUI(mode){
   authMode=mode;
   const signup=mode==='signup', forgot=mode==='forgot', reset=mode==='reset';
@@ -22,6 +52,7 @@ function authUI(mode){
   $('authPassword').value='';$('authSubmit').textContent=signup?'Đăng ký':forgot?'Gửi email':reset?'Lưu mật khẩu':'Đăng nhập';
   $('toggleAuth').hidden=forgot||reset;$('toggleAuth').textContent=signup?'Đã có tài khoản?':'Tạo tài khoản';
   $('forgotPassword').hidden=signup||forgot||reset;$('cancelRecovery').hidden=!forgot&&!reset;
+  updateGoogleUI();
 }
 function clearWorkspace(){
   window.NoTFlowExcel?.close();
@@ -203,11 +234,13 @@ document.addEventListener('click',async e=>{
   toast(error?'Không thực hiện được.':'Đã cập nhật tài khoản.');loadAdmin();
 });
 
+$('googleSignIn').onclick=googleSignIn;
+window.addEventListener('pageshow',event=>{if(event.persisted){googleBusy=false;updateGoogleUI();if(!activeUser&&authMode!=='reset')authMessage('');}});
 $('toggleAuth').onclick=()=>{authUI(authMode==='signup'?'login':'signup');authMessage('');};
 $('forgotPassword').onclick=()=>{authUI('forgot');authMessage('');};
 $('cancelRecovery').onclick=async()=>{if(recovery)await leaveAccount();else{authUI('login');authMessage('');}};
 $('authForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!client)return;
+  e.preventDefault();if(!client||googleBusy)return;
   const mode=authMode,email=$('authEmail').value.trim(),password=$('authPassword').value;
   const btn=$('authSubmit');btn.disabled=true;authMessage('Đang xử lý…');
   try{
@@ -237,20 +270,23 @@ if(!validConfig()||!window.supabase?.createClient){
   $('authSubmit').disabled=true;
 }else{
   client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  loadGoogleAvailability();
   client.auth.onAuthStateChange((event,session)=>{
     // Work outside the auth callback to avoid a client-auth lock.
     setTimeout(()=>{
       if(event==='PASSWORD_RECOVERY'){
+        googleBusy=false;
         clearWorkspace();recovery=true;authUI('reset');authMessage('Nhập mật khẩu mới.');return;
       }
       if(event==='SIGNED_OUT'){
+        googleBusy=false;
         const alreadySignedOut=!activeUser&&$('workspace').hidden;
         clearWorkspace();recovery=false;authUI('login');
         if(!alreadySignedOut)authMessage('Đã đăng xuất.');
         return;
       }
       if(recovery)return;
-      if(session?.user){openAccount(session.user);}
+      if(session?.user){googleBusy=false;updateGoogleUI();openAccount(session.user);}
       else if(event==='INITIAL_SESSION'){clearWorkspace();authUI('login');authMessage('');}
     },0);
   });
