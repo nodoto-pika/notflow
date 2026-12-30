@@ -1,6 +1,6 @@
 'use strict';
 // The browser uses only the public key plus the account's signed-in JWT.
-let client=null, activeUser=null, isOwner=false, revision=null, epoch=0;
+let client=null, activeUser=null, isOwner=false, canAdmin=false, revision=null, epoch=0;
 let dirty=false, saving=false, conflict=false, pulling=false, blocked=false, authMode='login', recovery=false;
 let googleEnabled=false, googleBusy=false;
 let changeCounter=0, adminRows=[], adminLoading=false, adminError='', retryTimer=null;
@@ -57,8 +57,9 @@ function authUI(mode){
 function clearWorkspace(){
   window.NoTFlowExcel?.close();
   if($('deleteRequestDialog').open)$('deleteRequestDialog').close();
+  if($('changeEmailDialog').open)$('changeEmailDialog').close();
   ++epoch;clearTimeout(retryTimer);retryTimer=null;
-  activeUser=null;isOwner=false;revision=null;dirty=false;saving=false;conflict=false;pulling=false;blocked=false;
+  activeUser=null;isOwner=false;canAdmin=false;revision=null;dirty=false;saving=false;conflict=false;pulling=false;blocked=false;
   adminRows=[];adminLoading=false;adminError='';state=defaults();view='today';selected=today();
   closeEditor();$('taskName').value='';$('importFile').value='';app.replaceChildren();
   $('adminNav').hidden=true;$('workspace').hidden=true;$('authScreen').hidden=false;
@@ -77,7 +78,7 @@ async function leaveAccount(message='Đã đăng xuất.'){
 }
 async function openAccount(user){
   if(!user?.id)return;
-  if(activeUser?.id===user.id)return;
+  if(activeUser?.id===user.id){const changed=activeUser.email!==user.email;activeUser=user;if(changed&&view==='settings'&&!$('workspace').hidden)render();return;}
   clearWorkspace();
   const myEpoch=epoch;
   activeUser=user;
@@ -87,10 +88,10 @@ async function openAccount(user){
     if(myEpoch!==epoch)return;
     if(en.error)throw en.error;
     if(en.data!==true){await leaveAccount('Tài khoản chưa xác minh email hoặc đang tạm ngừng. Kiểm tra email hoặc liên hệ quản trị.');return;}
-    const owner=await client.rpc('notflow_is_owner');
+    const owner=await client.rpc('notflow_admin_role');
     if(myEpoch!==epoch)return;
     if(owner.error)throw owner.error;
-    isOwner=owner.data===true;
+    isOwner=owner.data==='owner';canAdmin=isOwner||owner.data==='admin';
     let {data,error}=await client.from('notflow_workspaces').select('payload,revision').eq('user_id',user.id).maybeSingle();
     if(myEpoch!==epoch)return;
     if(error)throw error;
@@ -106,7 +107,7 @@ async function openAccount(user){
     }
     if(!valid(data.payload)||!Number.isSafeInteger(data.revision))throw new Error('Invalid workspace');
     state=data.payload;revision=data.revision;
-    $('adminNav').hidden=!isOwner;$('authScreen').hidden=true;$('workspace').hidden=false;
+    $('adminNav').hidden=!canAdmin;$('authScreen').hidden=true;$('workspace').hidden=false;
     syncStatus('Đã đồng bộ');render();
   }catch(e){
     if(myEpoch!==epoch)return;
@@ -130,6 +131,12 @@ async function checkAccount(epochAtStart){
     await leaveAccount('Tài khoản chưa xác minh email hoặc đang tạm ngừng. Kiểm tra email hoặc liên hệ quản trị.');
     return false;
   }
+  const role=await client.rpc('notflow_admin_role');
+  if(epochAtStart!==epoch)return false;
+  if(role.error)throw role.error;
+  const wasOwner=isOwner;isOwner=role.data==='owner';canAdmin=isOwner||role.data==='admin';
+  $('adminNav').hidden=!canAdmin;
+  if(wasOwner!==isOwner&&view==='settings')render();
   return true;
 }
 async function flushChanges(){
@@ -220,6 +227,12 @@ async function loadAdmin(){
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!activeUser||$('workspace').hidden)return;
+  if(b.id==='changeEmail'){
+    $('oldEmail').textContent=activeUser.email||'—';
+    $('newEmail').value='';$('changeEmailStatus').textContent='';
+    $('changeEmailStatus').classList.remove('error');$('changeEmailSend').disabled=false;
+    $('changeEmailDialog').showModal();return;
+  }
   if(b.id==='deleteAccount'){
     if(isOwner||!activeUser.email)return;
     $('deleteRequestEmail').textContent=activeUser.email;
@@ -244,6 +257,28 @@ document.addEventListener('click',async e=>{
   toast(error?'Không thực hiện được.':'Đã cập nhật tài khoản.');loadAdmin();
 });
 
+function closeEmailChange(){if($('changeEmailDialog').open)$('changeEmailDialog').close();}
+$('changeEmailClose').onclick=closeEmailChange;$('changeEmailCancel').onclick=closeEmailChange;
+$('changeEmailForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(!client||!activeUser||!$('changeEmailDialog').open||$('changeEmailSend').disabled)return;
+  const address=$('newEmail').value.trim(),current=activeUser.email||'',id=activeUser.id,run=epoch;
+  const status=$('changeEmailStatus'),btn=$('changeEmailSend');
+  status.classList.remove('error');
+  if(!address||address.toLowerCase()===current.toLowerCase()){status.textContent='Hãy nhập email mới khác email hiện tại.';status.classList.add('error');return;}
+  btn.disabled=true;status.textContent='Đang gửi xác nhận…';
+  try{
+    const {data:{session},error:sessionError}=await client.auth.getSession();
+    if(sessionError||session?.user?.id!==id||run!==epoch)throw new Error('Invalid session');
+    const {error}=await client.auth.updateUser({email:address},{emailRedirectTo:redirectUrl});
+    if(error)throw error;
+    if(run!==epoch||!$('changeEmailDialog').open)return;
+    status.textContent='Đã yêu cầu đổi email. Hãy mở liên kết xác nhận ở cả hộp thư cũ và mới. Sau khi xác minh xong, tải lại NoTFlow.';
+  }catch{
+    if(run!==epoch||!$('changeEmailDialog').open)return;
+    status.textContent='Chưa gửi được yêu cầu. Kiểm tra email, phiên đăng nhập hoặc dịch vụ SMTP.';status.classList.add('error');btn.disabled=false;
+  }
+};
 function closeDeleteRequest(){if($('deleteRequestDialog').open)$('deleteRequestDialog').close();}
 $('deleteRequestClose').onclick=closeDeleteRequest;
 $('deleteRequestCancel').onclick=closeDeleteRequest;

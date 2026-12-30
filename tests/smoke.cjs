@@ -15,7 +15,7 @@ if(op==='update'){const row=rows.get(id);if(!row||row.revision!==base)return Pro
 return Promise.resolve({data:structuredClone(rows.get(id)||null),error:null});},
 single(){return this.maybeSingle()}
 };}
-const fake={from:()=>query(),rpc:async name=>({data:name==='notflow_is_enabled',error:null}),auth:{onAuthStateChange:fn=>callbacks.push(fn),signOut:async()=>({error:null}),signInWithOAuth:async opts=>{oauthRequests.push(opts);return {error:oauthError}}}};
+const fake={from:()=>query(),rpc:async name=>({data:name==='notflow_admin_role'?'member':name==='notflow_is_enabled',error:null}),auth:{onAuthStateChange:fn=>callbacks.push(fn),signOut:async()=>({error:null}),signInWithOAuth:async opts=>{oauthRequests.push(opts);return {error:oauthError}}}};
 const doc={getElementById:id=>nodes.get(id)||elem(),addEventListener(){},querySelectorAll:()=>[],visibilityState:'visible'};
 const context=vm.createContext({console,document:doc,window:{NOTFLOW_CONFIG:{supabaseUrl:'https://abc.supabase.co',supabasePublishableKey:'sb_publishable_TEST_1234567890'},supabase:{createClient:()=>fake},addEventListener(){}},URL,location:{href:'https://example.github.io/notflow/'},Blob,Date,Intl,Math,JSON,structuredClone,setTimeout,clearTimeout,setInterval:()=>0,confirm:()=>false,fetch:async()=>({ok:true,json:async()=>({external:{google:googleAvailable}})})});
 for(const file of ['app.js','cloud.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});

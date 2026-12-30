@@ -11,6 +11,16 @@
   </div>
   <div class="excel-foot"><div id="excelSummary" role="status" aria-live="polite">Chưa chọn file</div><div class="actions"><button type="button" class="secondary" id="excelCancel">Hủy</button><button type="button" class="primary" id="excelApply" disabled>Nhập vào lịch</button></div></div>
 </dialog>
+<dialog id="changeEmailDialog" class="deletion-dialog" aria-labelledby="changeEmailTitle">
+  <form id="changeEmailForm" class="deletion-content"><div class="subhead"><h2 id="changeEmailTitle">Đổi email</h2><button type="button" id="changeEmailClose" aria-label="Đóng" class="icon-btn">×</button></div>
+  <p class="muted">Email hiện tại</p><p id="oldEmail" class="account-email"></p>
+  <label class="field">Email mới<input id="newEmail" type="email" autocomplete="email" required maxlength="254"></label>
+  <p class="muted">Bạn phải xác nhận ở cả email cũ và email mới. Dữ liệu và quyền trên NoTFlow giữ nguyên khi đổi email thành công.</p>
+  <p class="muted">Nếu dùng Google, việc này không thay đổi tài khoản Google đã liên kết. Muốn chuyển Owner sang tài khoản Google khác, hãy dùng chức năng Chuyển quyền ở trang quản trị.</p>
+  <p id="changeEmailStatus" class="auth-message" role="status" aria-live="polite"></p>
+  <div class="deletion-actions"><button type="button" class="secondary" id="changeEmailCancel">Đóng</button><button type="submit" class="primary" id="changeEmailSend">Gửi xác nhận</button></div>
+  </form>
+</dialog>
 <dialog id="deleteRequestDialog" class="deletion-dialog" aria-labelledby="deleteRequestTitle">
   <div class="deletion-content"><div class="subhead"><h2 id="deleteRequestTitle">Xóa tài khoản</h2><button type="button" id="deleteRequestClose" aria-label="Đóng" class="icon-btn">×</button></div>
   <p>Chúng tôi sẽ gửi liên kết xác nhận đến:</p><p id="deleteRequestEmail" class="account-email"></p>
