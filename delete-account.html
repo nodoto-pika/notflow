@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>NoTFlow – Xác nhận xóa tài khoản</title><link rel="icon" href="./icons/favicon.ico"><link rel="stylesheet" href="./style.css"></head>
+<body><section class="auth-screen"><div class="auth-card deletion-confirm-card">
+  <div class="brand"><img class="logo" src="./icons/icon-180.png" alt="" width="40" height="40"><span>NoTFlow</span></div>
+  <h1 id="deleteTitle">Xác nhận xóa tài khoản</h1><p id="deleteStatus" role="status" aria-live="polite" class="auth-message">Đang kiểm tra liên kết…</p>
+  <div id="deleteDetails" hidden>
+    <p class="account-email" id="deleteEmail"></p>
+    <div class="deletion-warning"><strong>Không thể hoàn tác</strong><p>Tài khoản, lịch, mục tiêu và tiến độ đồng bộ sẽ bị xóa vĩnh viễn. Bạn sẽ mất quyền truy cập trên mọi thiết bị.</p></div>
+    <label class="deletion-check"><input id="deleteConsent" type="checkbox"><span>Tôi hiểu và muốn xóa vĩnh viễn tài khoản của mình.</span></label>
+    <button type="button" id="deleteConfirm" class="danger auth-submit" disabled>Xóa vĩnh viễn tài khoản</button>
+  </div>
+  <a class="delete-return" href="./">Quay lại NoTFlow</a><footer>© 2026 NoTFlow</footer>
+</div></section>
+<script src="./config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script><script src="./delete-api.js"></script><script src="./delete-account.js"></script>
+</body></html>

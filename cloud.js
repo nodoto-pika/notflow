@@ -56,6 +56,7 @@ function authUI(mode){
 }
 function clearWorkspace(){
   window.NoTFlowExcel?.close();
+  if($('deleteRequestDialog').open)$('deleteRequestDialog').close();
   ++epoch;clearTimeout(retryTimer);retryTimer=null;
   activeUser=null;isOwner=false;revision=null;dirty=false;saving=false;conflict=false;pulling=false;blocked=false;
   adminRows=[];adminLoading=false;adminError='';state=defaults();view='today';selected=today();
@@ -219,6 +220,15 @@ async function loadAdmin(){
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!activeUser||$('workspace').hidden)return;
+  if(b.id==='deleteAccount'){
+    if(isOwner||!activeUser.email)return;
+    $('deleteRequestEmail').textContent=activeUser.email;
+    $('deleteRequestStatus').textContent='';
+    $('deleteRequestStatus').classList.remove('error');
+    $('deleteRequestSend').disabled=false;
+    $('deleteRequestSend').textContent='Gửi email xác nhận';
+    $('deleteRequestDialog').showModal();return;
+  }
   if(b.id==='requestReset'){
     if(!confirm('Gửi liên kết đổi mật khẩu tới email đăng nhập?'))return;
     const {error}=await client.auth.resetPasswordForEmail(activeUser.email,{redirectTo:redirectUrl});
@@ -234,6 +244,23 @@ document.addEventListener('click',async e=>{
   toast(error?'Không thực hiện được.':'Đã cập nhật tài khoản.');loadAdmin();
 });
 
+function closeDeleteRequest(){if($('deleteRequestDialog').open)$('deleteRequestDialog').close();}
+$('deleteRequestClose').onclick=closeDeleteRequest;
+$('deleteRequestCancel').onclick=closeDeleteRequest;
+$('deleteRequestSend').onclick=async()=>{
+  if(!activeUser||isOwner||!client||!$('deleteRequestDialog').open||$('deleteRequestSend').disabled)return;
+  const id=activeUser.id,myEpoch=epoch;
+  const btn=$('deleteRequestSend'),status=$('deleteRequestStatus');
+  btn.disabled=true;status.classList.remove('error');status.textContent='Đang gửi email…';
+  const result=await window.NoTFlowDeletion.call(client,'request',{expectedUserId:id});
+  if(myEpoch!==epoch||!$('deleteRequestDialog').open)return;
+  if(result.code==='sent'){
+    status.textContent='Đã yêu cầu gửi email. Hãy mở thư từ NoTFlow/Supabase và nhấn liên kết đăng nhập/xác nhận. Kiểm tra cả thư rác. Tài khoản chưa bị xóa.';
+    btn.textContent='Đã gửi yêu cầu';
+  }else{
+    status.textContent=window.NoTFlowDeletion.message(result.code);status.classList.add('error');btn.disabled=false;
+  }
+};
 $('googleSignIn').onclick=googleSignIn;
 window.addEventListener('pageshow',event=>{if(event.persisted){googleBusy=false;updateGoogleUI();if(!activeUser&&authMode!=='reset')authMessage('');}});
 $('toggleAuth').onclick=()=>{authUI(authMode==='signup'?'login':'signup');authMessage('');};

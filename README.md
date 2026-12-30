@@ -84,3 +84,12 @@ Cấu hình một lần (chủ dự án):
 5. Kiểm tra tài khoản Google mới và tài khoản email cũ đã xác minh với cùng địa chỉ email. Supabase quản lý liên kết danh tính; NoTFlow dùng UUID tài khoản và không tự gộp workspace. Kiểm tra đăng xuất, tài khoản bị khóa, quyền Owner và RLS không đổi. Thử cả Safari trên iPhone và máy tính.
 
 Tài liệu: https://supabase.com/docs/guides/auth/social-login/auth-google ; https://supabase.com/docs/guides/auth/auth-identity-linking
+
+## Tự xóa tài khoản (xác nhận email)
+
+Trong **Cài đặt → Xóa tài khoản**, tài khoản thường có thể yêu cầu một email xác nhận. Máy chủ chỉ gửi tới email đã xác minh của người đang đăng nhập, tạo bí mật ngẫu nhiên 256-bit (chỉ lưu SHA-256 trong DB), giới hạn gửi lại 60 giây và hết hạn yêu cầu sau 15 phút. Email dùng mẫu Magic link/OTP hiện có của Supabase; người nhận mở liên kết để đến trang xác nhận riêng. Chỉ khi người dùng tích đồng ý và bấm Xóa vĩnh viễn mới xóa tài khoản cùng workspace và phiên xác thực; yêu cầu ban đầu và mở link không xóa dữ liệu. Chủ sở hữu và tài khoản đang bị khóa được bảo vệ khỏi tự xóa. Nhật ký quản trị lưu hành động delete (actor = target); không lưu nội dung cá nhân hay bí mật email.
+
+- Migration: `supabase/004_self_account_deletion.sql` (additive, không thay đổi dữ liệu cũ). Edge Function: `supabase/functions/account-deletion/index.ts`, server-only service credential, xác thực JWT bằng Auth getUser; không nhận user ID hoặc email từ trình duyệt. Deploy config `verify_jwt=false` vì handler tự xác thực JWT. Không ghi service key vào GitHub.
+- Supabase Auth URL Configuration: giữ Site URL/redirect hiện có; thêm `https://nodoto-pika.github.io/notflow/delete-account.html?confirmation=*`. Giữ mẫu Magic Link có `{{ .ConfirmationURL }}`. Trang xác nhận không chạy analytics và loại bỏ bí mật khỏi URL lịch sử ngay khi tải.
+- Supabase SMTP mặc định chỉ gửi cho địa chỉ thành viên tổ chức và bị giới hạn tần suất. Để người dùng công khai đều nhận được mail, chủ dự án cần cấu hình Custom SMTP trong Authentication → Emails → SMTP Settings. Không bật dịch vụ trả phí tự động.
+- Kiểm thử: `node tests/account-deletion.cjs`; chạy `supabase/tests/self_account_deletion.sql` (fixtures rollback). Kiểm thử gửi mail thật và xác nhận trên tài khoản thử nghiệm sau khi cấu hình SMTP.

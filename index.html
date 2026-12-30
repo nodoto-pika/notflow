@@ -11,6 +11,14 @@
   </div>
   <div class="excel-foot"><div id="excelSummary" role="status" aria-live="polite">Chưa chọn file</div><div class="actions"><button type="button" class="secondary" id="excelCancel">Hủy</button><button type="button" class="primary" id="excelApply" disabled>Nhập vào lịch</button></div></div>
 </dialog>
+<dialog id="deleteRequestDialog" class="deletion-dialog" aria-labelledby="deleteRequestTitle">
+  <div class="deletion-content"><div class="subhead"><h2 id="deleteRequestTitle">Xóa tài khoản</h2><button type="button" id="deleteRequestClose" aria-label="Đóng" class="icon-btn">×</button></div>
+  <p>Chúng tôi sẽ gửi liên kết xác nhận đến:</p><p id="deleteRequestEmail" class="account-email"></p>
+  <div class="deletion-warning">Sau khi mở liên kết trong email và xác nhận lần cuối, tài khoản, lịch, mục tiêu và tiến độ của bạn sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.</div>
+  <p class="muted">Liên kết chỉ sử dụng một lần, hết hạn sau 15 phút. Nếu cần, hãy xuất bản sao JSON trước.</p>
+  <p id="deleteRequestStatus" class="auth-message" role="status" aria-live="polite"></p>
+  <div class="deletion-actions"><button type="button" class="secondary" id="deleteRequestCancel">Đóng</button><button type="button" class="danger" id="deleteRequestSend">Gửi email xác nhận</button></div></div>
+</dialog>
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 
-<script src="./config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script><script src="./app.js"></script><script src="./cloud.js"></script><script src="./analytics.js"></script><script src="./excel-core.js"></script><script src="./excel-import.js"></script></body></html>
+<script src="./config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script><script src="./app.js"></script><script src="./delete-api.js"></script><script src="./cloud.js"></script><script src="./analytics.js"></script><script src="./excel-core.js"></script><script src="./excel-import.js"></script></body></html>

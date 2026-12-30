@@ -44,3 +44,20 @@ aside{left:0;right:0;width:auto;padding:6px max(6px,env(safe-area-inset-right)) 
 .google-button:hover:not(:disabled){background:#f8f9fa}
 .google-button:focus-visible{outline:2px solid #1a73e8;outline-offset:3px}
 .google-button:disabled{opacity:.65;cursor:wait}
+
+.deletion-zone{border-color:#edc8d1}
+.deletion-zone h3,.deletion-warning strong{color:var(--red)}
+.deletion-dialog{width:min(480px,calc(100% - 30px));max-height:85dvh;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink);padding:0;box-shadow:0 18px 80px #18223540;overflow:auto}
+.deletion-dialog::backdrop{background:#18223577}
+.deletion-content{padding:24px}
+.deletion-content .subhead{margin-top:0}
+.deletion-warning{background:#fff2f4;border:1px solid #f3c8d2;border-radius:14px;padding:14px;color:#81283d;line-height:1.55}
+.deletion-warning p{margin:8px 0 0}
+.deletion-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
+.deletion-actions button{min-height:44px}
+.deletion-actions button:disabled,.deletion-confirm-card button:disabled{opacity:.5;cursor:not-allowed}
+.deletion-check{display:flex;gap:10px;align-items:flex-start;margin:20px 0 4px}
+.deletion-check input{width:20px;height:20px;margin:3px 0 0;flex-shrink:0;accent-color:var(--red)}
+.deletion-confirm-card .account-email{overflow-wrap:anywhere}
+.delete-return{display:block;text-align:center;color:var(--brand);font-weight:600;margin:18px 0;text-decoration:none;padding:8px}
+@media(max-width:480px){.deletion-content{padding:20px}.deletion-actions{flex-direction:column-reverse}.deletion-actions button{width:100%}}
