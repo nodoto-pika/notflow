@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "NoTFlow – Kế hoạch của bạn",
+  "short_name": "NoTFlow",
+  "lang": "vi",
+  "description": "Lịch cá nhân, mục tiêu và thói quen",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#f5f6fa",
+  "icons": [
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
