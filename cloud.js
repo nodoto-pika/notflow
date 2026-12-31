@@ -156,6 +156,7 @@ async function flushChanges(){
     if(!dirty)syncStatus('Đã đồng bộ');
   }catch(e){
     if(myEpoch!==epoch)return;
+    if(e?.code!=='55000')window.NoTOpsReport?.('sync_error');
     dirty=true;syncStatus('Chưa lưu — nhấn Đồng bộ để thử lại',true);
   }finally{
     if(myEpoch===epoch){
@@ -178,7 +179,7 @@ async function pullChanges(force=false){
       state=data.payload;revision=data.revision;dirty=false;conflict=false;closeEditor();render();
     }
     syncStatus('Đã đồng bộ');
-  }catch(e){if(myEpoch===epoch)syncStatus('Không thể tải dữ liệu mới — thử lại',true);}
+  }catch(e){if(myEpoch===epoch){window.NoTOpsReport?.('sync_error');syncStatus('Không thể tải dữ liệu mới — thử lại',true);}}
   finally{if(myEpoch===epoch)pulling=false;}
 }
 async function manualSync(){

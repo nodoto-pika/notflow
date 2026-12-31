@@ -95,6 +95,9 @@ async function check(session){
   const [role,enabled]=await Promise.all([rpc('notflow_admin_role'),rpc('notflow_is_enabled')]);
   if(run!==generation)return;
   if(!['owner','admin'].includes(role)||enabled!==true){gate('Tài khoản này không có quyền quản trị hoặc đang bị khóa.',true);return;}
+  $('gateMessage').textContent='Đang xác minh bảo mật…';
+  if(!await NoTSecurity.ensure(api)){if(run===generation)gate('Chưa hoàn thành xác minh hai bước. Đăng nhập lại để thử.',true);return;}
+  if(run!==generation)return;
   currentRole=role;setRoleUI();
   authorized=true;userOffset=0;auditOffset=0;search='';$('search').value='';$('ownerEmail').textContent=session.user.email||'Quản trị';$('gate').hidden=true;$('dashboard').hidden=false;await refresh();
  }catch{if(run===generation)gate('Không xác minh được quyền. Kiểm tra kết nối và đăng nhập lại.',true);}
