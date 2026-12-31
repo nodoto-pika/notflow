@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "NoT App — Quản trị ứng dụng",
+  "short_name": "NoT Admin",
+  "lang": "vi",
+  "description": "Quản trị chung NoTFlow và NoTTeam",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#f5f6fa",
+  "icons": [
+    {
+      "src": "./notadmin-home-192-v2.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./notadmin-home-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
